@@ -4,19 +4,24 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>flipdeck | Create Interactive Flipbooks on our Digital Publishing Platform</title>
-<meta name="description" content="Convert PDFs into flipbooks. Join thousands of businesses creating stunning flipbooks.">
+<meta name="description" content="Convert PDFs into flipbooks. No account needed: everything runs in your browser.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='16' fill='%235f5de4'/%3E%3Ccircle cx='16' cy='16' r='7' fill='none' stroke='white' stroke-width='4'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
   :root {
     --brand: #5f5de4;
+    --brand-dark: #4f4dd0;
     --brand-deep: #541f99;
     --ink: #1a1a1a;
     --muted: #5c5c66;
+    --faint: #8a8a94;
     --line: #e6e6ec;
-    --panel: #ffffff;
+    --soft: #f5f5f8;
     --bg: #ffffff;
+    --radius: 8px;
+    --shadow-lg: 0 18px 50px rgba(20, 16, 60, .16);
   }
   * { box-sizing: border-box; }
   html { scroll-behavior: smooth; }
@@ -27,47 +32,69 @@
     background: var(--bg);
   }
   .wrap { max-width: 1160px; margin: 0 auto; padding: 0 24px; }
+  a { color: inherit; }
+  button { font: inherit; }
 
-  /* top bar */
-  .topbar { background: #fff; border-bottom: 1px solid var(--line); position: sticky; top: 0; z-index: 50; }
-  @media (max-width: 860px) {
-    .topbar { position: static; }
-  }
-  .topbar .wrap { display: flex; align-items: center; gap: 20px; height: 64px; }
-  .brand { display: flex; align-items: center; gap: 8px; font-weight: 700; font-size: 20px; color: var(--ink); text-decoration: none; }
+  /* ---------- top bar ---------- */
+  .topbar { background: #fff; border-bottom: 1px solid var(--line); position: sticky; top: 0; z-index: 60; }
+  .topbar .wrap { display: flex; align-items: center; gap: 18px; height: 64px; }
+  .brand { display: flex; align-items: center; gap: 8px; font-weight: 700; font-size: 20px; color: var(--ink); text-decoration: none; flex: none; }
   .brand-mark { width: 26px; height: 26px; border-radius: 50%; background: var(--brand); display: grid; place-items: center; }
   .brand-mark::after { content: ""; width: 10px; height: 10px; border-radius: 50%; border: 3px solid #fff; }
-  .search { flex: 1; max-width: 420px; display: flex; align-items: center; gap: 8px; background: #f2f2f5; border-radius: 8px; padding: 9px 12px; color: var(--muted); font-size: 14px; }
+  .search { flex: 1; max-width: 400px; display: flex; align-items: center; gap: 8px; background: var(--soft); border: 1px solid transparent; border-radius: var(--radius); padding: 9px 12px; color: var(--muted); font-size: 14px; cursor: text; }
+  .search:focus-within { border-color: var(--brand); background: #fff; }
+  .search input { border: 0; outline: 0; background: transparent; font: inherit; color: var(--ink); width: 100%; }
   .search svg { flex: none; }
-  .nav { display: flex; align-items: center; gap: 22px; margin-left: auto; }
-  .nav a { color: var(--ink); text-decoration: none; font-size: 14px; font-weight: 500; }
-  .nav .caret { font-size: 10px; color: var(--muted); margin-left: 3px; }
-  .auth { display: flex; align-items: center; gap: 10px; padding-left: 18px; border-left: 1px solid var(--line); }
-  .auth .login { font-size: 14px; font-weight: 500; color: var(--ink); text-decoration: none; }
+  .nav { display: flex; align-items: center; gap: 4px; margin-left: auto; }
+  .nav-item { position: relative; }
+  .nav-item > button, .nav-item > a {
+    display: inline-flex; align-items: center; gap: 4px;
+    background: none; border: 0; cursor: pointer; text-decoration: none;
+    color: var(--ink); font-size: 14px; font-weight: 500; padding: 8px 10px; border-radius: 6px;
+  }
+  .nav-item > button:hover, .nav-item > a:hover { background: var(--soft); }
+  .caret { font-size: 9px; color: var(--faint); }
+  .auth { display: flex; align-items: center; gap: 10px; padding-left: 14px; margin-left: 6px; border-left: 1px solid var(--line); flex: none; }
+  .auth .login { font-size: 14px; font-weight: 500; color: var(--ink); text-decoration: none; background: none; border: 0; cursor: pointer; padding: 8px 6px; }
   .btn {
-    appearance: none; border: 0; border-radius: 8px; padding: 10px 18px;
-    font: 600 14px Inter, sans-serif; cursor: pointer; text-decoration: none; display: inline-block;
+    appearance: none; border: 0; border-radius: var(--radius); padding: 10px 18px;
+    font: 600 14px Inter, sans-serif; cursor: pointer; text-decoration: none; display: inline-block; text-align: center;
   }
   .btn-primary { background: var(--brand); color: #fff; }
-  .btn-primary:hover { background: #4f4dd0; }
+  .btn-primary:hover { background: var(--brand-dark); }
+  .menu-btn { display: none; background: none; border: 1px solid var(--line); border-radius: 6px; padding: 7px 10px; cursor: pointer; margin-left: auto; }
 
-  /* hero */
-  .hero {
-    background: radial-gradient(130% 89.93% at 230px 50%, #5f5de4 0%, #6c4ae5 50%, #541f99 100%);
-    color: #fff;
+  /* dropdown panels */
+  .panel {
+    position: absolute; top: calc(100% + 10px); left: 0; min-width: 320px; max-width: 560px;
+    background: #fff; border: 1px solid var(--line); border-radius: 12px; box-shadow: var(--shadow-lg);
+    padding: 14px; display: none; z-index: 70;
   }
-  .hero .wrap { display: grid; grid-template-columns: 1fr 1.1fr; gap: 48px; align-items: center; padding-top: 64px; padding-bottom: 64px; min-height: 560px; }
-  .hero h1 { font-size: 44px; font-weight: 600; line-height: 1.15; margin: 0 0 14px; }
+  .nav-item.open .panel { display: block; }
+  .panel.wide { display: none; grid-template-columns: 1fr 1fr; gap: 4px 18px; }
+  .nav-item.open .panel.wide { display: grid; }
+  .panel h4 { margin: 4px 8px 8px; font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--faint); }
+  .panel h4:first-child { margin-top: 0; }
+  .panel a, .panel button.pane-link {
+    display: block; width: 100%; text-align: left; text-decoration: none; background: none; border: 0; cursor: pointer;
+    padding: 8px 10px; border-radius: 8px; color: var(--ink);
+  }
+  .panel a:hover, .panel button.pane-link:hover { background: var(--soft); }
+  .panel .t { display: block; font-size: 14px; font-weight: 600; }
+  .panel .d { display: block; font-size: 12.5px; color: var(--muted); line-height: 1.35; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; padding: 2px 8px 8px; }
+  .chips span { font-size: 12.5px; background: var(--soft); border-radius: 999px; padding: 5px 10px; color: var(--ink); }
+
+  /* ---------- hero ---------- */
+  .hero { background: radial-gradient(130% 89.93% at 230px 50%, #5f5de4 0%, #6c4ae5 50%, #541f99 100%); color: #fff; }
+  .hero .wrap { display: grid; grid-template-columns: 1fr 1.05fr; gap: 48px; align-items: center; padding-top: 64px; padding-bottom: 96px; min-height: 520px; }
+  .hero h1 { font-size: 46px; font-weight: 600; line-height: 1.12; margin: 0 0 14px; }
   .hero p { font-size: 20px; line-height: 1.4; margin: 0 0 28px; color: #e6e4ff; max-width: 34ch; }
   .btn-light { background: #f5f5ff; color: #000; font-weight: 600; padding: 14px 34px; font-size: 15px; }
   .btn-light:hover { background: #fff; }
-  .hero-card {
-    background: #3d3d52; border-radius: 16px; padding: 40px; display: grid; place-items: center; min-height: 300px; position: relative;
-  }
-  .hero-card .doc {
-    background: #fff; color: var(--ink); border-radius: 6px; padding: 22px 20px; width: 200px; box-shadow: 0 18px 40px rgba(0,0,0,.35);
-    transform: rotate(-2deg);
-  }
+  .hero-note { margin-top: 14px; font-size: 13px; color: #cfccf5; }
+  .hero-card { background: #3d3d52; border-radius: 16px; padding: 40px; display: grid; place-items: center; min-height: 300px; position: relative; }
+  .hero-card .doc { background: #fff; color: var(--ink); border-radius: 6px; padding: 22px 20px; width: 210px; box-shadow: 0 18px 40px rgba(0,0,0,.35); transform: rotate(-2deg); }
   .hero-card .doc h3 { margin: 0 0 10px; font-size: 17px; line-height: 1.3; }
   .hero-card .doc h3 em { color: var(--brand); font-style: normal; }
   .hero-card .doc .thumb { height: 120px; border-radius: 4px; background: linear-gradient(140deg, #cdd6f4, #aab6e8); margin-bottom: 12px; position: relative; }
@@ -76,27 +103,26 @@
   .hero-card .doc .who i { width: 12px; height: 12px; border-radius: 50%; background: var(--brand); display: inline-block; }
   .hero-card .arrow { position: absolute; right: 18px; top: 50%; transform: translateY(-50%); color: #fff; font-size: 28px; user-select: none; }
 
-  /* upload panel */
-  .upload-zone { margin-top: -46px; position: relative; z-index: 5; }
-  .upload-card {
-    background: #fff; border-radius: 14px; box-shadow: 0 12px 34px rgba(20,16,60,.14);
-    padding: 22px; display: flex; gap: 14px; align-items: stretch; flex-wrap: wrap;
-  }
+  /* ---------- upload ---------- */
+  .upload-zone { margin-top: -52px; position: relative; z-index: 5; }
+  .upload-card { background: #fff; border-radius: 14px; box-shadow: var(--shadow-lg); padding: 22px; display: flex; gap: 14px; align-items: stretch; flex-wrap: wrap; }
   .dropbox {
     flex: 1; min-width: 260px; border: 2px dashed #b9b7f0; border-radius: 10px;
-    display: flex; align-items: center; gap: 10px; padding: 18px 20px; cursor: pointer; background: #fbfbff;
+    display: flex; align-items: center; gap: 12px; padding: 18px 20px; cursor: pointer; background: #fbfbff;
     transition: border-color .15s, background .15s;
   }
   .dropbox.over { border-color: var(--brand); background: #f1f0ff; }
+  .dropbox .ico { flex: none; width: 38px; height: 38px; border-radius: 10px; background: #eceafc; display: grid; place-items: center; color: var(--brand); }
   .dropbox .t { font-weight: 600; font-size: 15px; }
   .dropbox .s { color: var(--muted); font-size: 13px; }
   .upload-card .btn-ghost { background: #fff; border: 1px solid var(--line); color: var(--ink); font-weight: 600; }
+  .upload-card .btn-ghost:hover { border-color: var(--brand); color: var(--brand); }
   .upload-card .btn-upload { background: var(--brand); color: #fff; font-weight: 600; padding: 0 26px; }
 
-  /* reader */
-  .reader { padding: 56px 0 24px; }
-  .reader h2 { font-size: 26px; font-weight: 600; margin: 0 0 6px; }
-  .reader .sub { color: var(--muted); margin: 0 0 22px; }
+  /* ---------- reader ---------- */
+  .reader { padding: 56px 0 8px; }
+  .reader h2, .section h2 { font-size: 26px; font-weight: 600; margin: 0 0 6px; }
+  .reader .sub, .section .sub { color: var(--muted); margin: 0 0 22px; }
   #status { color: var(--muted); min-height: 24px; margin: 0 0 14px; font-size: 14px; }
   #status.err { color: #d33; }
   .book {
@@ -105,284 +131,566 @@
     perspective: 2200px; background: #101018; border-radius: 12px; overflow: hidden;
     box-shadow: 0 24px 60px rgba(10,8,40,.25); display: none;
   }
+  .book.single { max-height: 72vh; }
   .book.ready { display: block; }
   .page {
     position: absolute; top: 0; left: 50%; height: 100%; width: 50%;
     transform-origin: left center; transform-style: preserve-3d;
     transition: transform .55s cubic-bezier(.4,.1,.2,1); will-change: transform;
   }
+  .book.single .page { left: 0; width: 100%; }
+  .book.single .page.flipped { transform: translateX(-102%); }
   .page canvas { position: absolute; inset: 0; width: 100%; height: 100%; backface-visibility: hidden; background: #fff; }
   .page .back { transform: rotateY(180deg); }
   .page.flipped { transform: rotateY(-180deg); }
   .controls { display: none; align-items: center; justify-content: center; gap: 10px; margin-top: 18px; flex-wrap: wrap; }
   .controls.ready { display: flex; }
-  .controls button {
-    appearance: none; border: 1px solid var(--line); background: #fff; color: var(--ink);
-    border-radius: 8px; padding: 9px 16px; font: 600 14px Inter, sans-serif; cursor: pointer;
-  }
+  .controls button { appearance: none; border: 1px solid var(--line); background: #fff; color: var(--ink); border-radius: 8px; padding: 9px 16px; font: 600 14px Inter, sans-serif; cursor: pointer; }
   .controls button:hover:not(:disabled) { border-color: var(--brand); color: var(--brand); }
   .controls button:disabled { opacity: .4; cursor: default; }
   .controls .pos { color: var(--muted); min-width: 80px; text-align: center; font-size: 14px; }
   .controls select { background: #fff; color: var(--ink); border: 1px solid var(--line); border-radius: 8px; padding: 9px 10px; font: 500 14px Inter, sans-serif; }
 
-  footer { border-top: 1px solid var(--line); margin-top: 40px; }
-  footer .wrap { display: flex; justify-content: space-between; gap: 16px; padding-top: 22px; padding-bottom: 22px; color: var(--muted); font-size: 13px; flex-wrap: wrap; }
-  footer a { color: var(--muted); }
+  /* ---------- sections ---------- */
+  .section { padding: 64px 0 8px; }
+  .section.alt { background: var(--soft); margin-top: 64px; padding-bottom: 56px; }
+  .grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; }
+  .card {
+    background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 18px;
+    text-decoration: none; display: block; transition: box-shadow .15s, transform .15s;
+  }
+  .card:hover { box-shadow: 0 10px 26px rgba(20,16,60,.10); transform: translateY(-2px); }
+  .section.alt .card { border-color: #e2e2ea; }
+  .card .ci { width: 38px; height: 38px; border-radius: 10px; background: #eceafc; color: var(--brand); display: grid; place-items: center; margin-bottom: 12px; }
+  .card .t { font-weight: 600; font-size: 15px; margin-bottom: 4px; }
+  .card .d { color: var(--muted); font-size: 13.5px; line-height: 1.45; }
+  .cols3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+  .col-card { background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 18px; }
+  .section.alt .col-card { border-color: #e2e2ea; }
+  .col-card h3 { margin: 0 0 10px; font-size: 15px; }
+  .col-card .chips { padding: 0; }
+  .col-card .chips span { background: var(--soft); }
+  .section.alt .col-card .chips span { background: #fff; border: 1px solid var(--line); }
 
+  /* ---------- footer ---------- */
+  footer { border-top: 1px solid var(--line); margin-top: 64px; background: #fff; }
+  .foot-grid { display: grid; grid-template-columns: 2fr 1fr 1fr 1fr; gap: 24px; padding: 40px 0 24px; }
+  .foot-grid h5 { margin: 0 0 10px; font-size: 12px; letter-spacing: .06em; text-transform: uppercase; color: var(--faint); }
+  .foot-grid a, .foot-grid button.fl { display: block; color: var(--muted); text-decoration: none; font-size: 14px; padding: 4px 0; background: none; border: 0; cursor: pointer; text-align: left; }
+  .foot-grid a:hover, .foot-grid button.fl:hover { color: var(--ink); }
+  .foot-about p { color: var(--muted); font-size: 13.5px; max-width: 40ch; }
+  .legal { border-top: 1px solid var(--line); padding: 16px 0 28px; display: flex; flex-wrap: wrap; gap: 6px 18px; align-items: center; }
+  .legal button.fl, .legal a { background: none; border: 0; padding: 0; cursor: pointer; color: var(--muted); font-size: 12.5px; text-decoration: none; }
+  .legal button.fl:hover, .legal a:hover { color: var(--ink); text-decoration: underline; }
+  .legal .copy { width: 100%; color: var(--faint); font-size: 12.5px; margin-top: 8px; }
+
+  /* ---------- dialogs ---------- */
+  dialog {
+    border: 0; border-radius: 14px; padding: 0; max-width: 520px; width: calc(100% - 40px);
+    box-shadow: var(--shadow-lg); color: var(--ink);
+  }
+  dialog::backdrop { background: rgba(10, 8, 30, .5); }
+  .dlg-head { display: flex; align-items: center; justify-content: space-between; padding: 18px 22px 0; }
+  .dlg-head h3 { margin: 0; font-size: 18px; }
+  .dlg-x { background: none; border: 0; font-size: 20px; cursor: pointer; color: var(--muted); line-height: 1; padding: 4px; }
+  .dlg-body { padding: 12px 22px 22px; color: var(--muted); font-size: 14.5px; line-height: 1.55; }
+  .dlg-body strong { color: var(--ink); }
+  .dlg-foot { padding: 0 22px 20px; display: flex; justify-content: flex-end; gap: 10px; }
+
+  @media (max-width: 980px) {
+    .grid { grid-template-columns: repeat(2, 1fr); }
+    .cols3 { grid-template-columns: 1fr; }
+    .foot-grid { grid-template-columns: 1fr 1fr; }
+  }
   @media (max-width: 860px) {
-    .hero .wrap { grid-template-columns: 1fr; padding-top: 44px; padding-bottom: 44px; min-height: 0; }
-    .hero h1 { font-size: 34px; }
-    .nav { display: none; }
+    .topbar { position: static; }
+    .topbar .wrap { flex-wrap: wrap; height: auto; padding-top: 12px; padding-bottom: 12px; }
     .search { display: none; }
+    .menu-btn { display: inline-block; }
+    .nav {
+      display: none; position: absolute; top: 100%; left: 0; right: 0; margin: 0;
+      background: #fff; border-bottom: 1px solid var(--line); box-shadow: var(--shadow-lg);
+      flex-direction: column; align-items: stretch; padding: 10px 16px 16px; gap: 2px;
+    }
+    .topbar.menu-open .nav { display: flex; }
+    .nav-item > button, .nav-item > a { width: 100%; justify-content: space-between; }
+    .panel, .panel.wide { position: static; min-width: 0; max-width: none; box-shadow: none; border: 0; padding: 4px 0 8px 12px; display: none; }
+    .nav-item.open .panel { display: block; }
+    .nav-item.open .panel.wide { display: block; }
+    .auth { border-left: 0; padding-left: 0; margin-left: 0; padding-top: 8px; border-top: 1px solid var(--line); margin-top: 8px; }
+    .hero .wrap { grid-template-columns: 1fr; padding-top: 44px; padding-bottom: 72px; min-height: 0; }
+    .hero h1 { font-size: 34px; }
+    .hero-card { min-height: 220px; }
   }
 </style>
 </head>
-<body>
-  <div class="topbar">
-    <div class="wrap">
-      <a class="brand" href="#"><span class="brand-mark"></span>flipdeck</a>
-      <div class="search">
-        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
-        Find creators and content
+<body><header class="topbar" id="topbar">
+  <div class="wrap">
+    <a class="brand" href="#top"><span class="brand-mark"></span>flipdeck</a>
+    <label class="search">
+      <svg width="15" height="15" viewBox="0 0 16 16" fill="none"><circle cx="7" cy="7" r="5" stroke="currentColor" stroke-width="1.6"/><path d="M11 11l3.5 3.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+      <input id="q" type="search" placeholder="Search" aria-label="Search">
+    </label>
+    <button class="menu-btn" id="menuBtn" aria-expanded="false" aria-controls="nav" aria-label="Menu">☰</button>
+    <nav class="nav" id="nav" aria-label="Main">
+      <div class="nav-item" data-panel="features">
+        <button aria-expanded="false">Features <span class="caret">▾</span></button>
+        <div class="panel" id="pnl-features" role="menu">
+          <button class="pane-link" data-feature="flipbooks"><span class="t">Flipbooks</span><span class="d">Transform any content into a page-turning experience.</span></button>
+          <button class="pane-link" data-feature="fullscreen"><span class="t">Fullscreen</span><span class="d">Deliver a distraction-free reading experience with a simple link.</span></button>
+          <button class="pane-link" data-feature="statistics"><span class="t">Statistics</span><span class="d">Data-driven decisions to drive reader engagement.</span></button>
+          <button class="pane-link" data-feature="teams"><span class="t">Teams</span><span class="d">Enable groups to work together and streamline publishing.</span></button>
+          <button class="pane-link" data-feature="social"><span class="t">Social Posts</span><span class="d">Create on-brand social posts in minutes.</span></button>
+          <button class="pane-link" data-feature="gif"><span class="t">GIFs</span><span class="d">Highlight your latest work with custom GIFs.</span></button>
+          <button class="pane-link" data-feature="links"><span class="t">Add Links</span><span class="d">Send readers to specific items or pages with shopping and web links.</span></button>
+          <button class="pane-link" data-feature="video"><span class="t">Video</span><span class="d">Include video within your publication.</span></button>
+          <button class="pane-link" data-feature="sales"><span class="t">Digital Sales</span><span class="d">Sell your publications.</span></button>
+          <button class="pane-link" data-feature="qr"><span class="t">QR Codes</span><span class="d">Generate QR codes for your digital content.</span></button>
+        </div>
       </div>
-      <nav class="nav">
-        <a href="#">Read</a>
-        <a href="#">Features<span class="caret">&#9662;</span></a>
-        <a href="#">Use Cases<span class="caret">&#9662;</span></a>
-        <a href="#">More<span class="caret">&#9662;</span></a>
-        <a href="#">Pricing</a>
-      </nav>
+      <div class="nav-item" data-panel="integrations">
+        <button aria-expanded="false">Integrations <span class="caret">▾</span></button>
+        <div class="panel" id="pnl-integrations">
+          <h4>Integrations</h4>
+          <button class="pane-link" data-int="canva"><span class="t">Canva</span><span class="d">Create professional content with Canva, including presentations, catalogs, and more.</span></button>
+          <button class="pane-link" data-int="express"><span class="t">Adobe Express</span><span class="d">Go from Adobe Express creation to flipdeck publication.</span></button>
+          <button class="pane-link" data-int="indesign"><span class="t">Adobe InDesign</span><span class="d">Design pixel-perfect content like flyers, magazines and more.</span></button>
+        </div>
+      </div>
+      <div class="nav-item" data-panel="usecases">
+        <button aria-expanded="false">Use Cases <span class="caret">▾</span></button>
+        <div class="panel wide" id="pnl-usecases">
+          <div>
+            <h4>Industry</h4>
+            <button class="pane-link" data-uc="art">Art, Architecture, and Design</button>
+            <button class="pane-link" data-uc="edu">Education</button>
+            <button class="pane-link" data-uc="internal">Internal Communications</button>
+            <button class="pane-link" data-uc="marketing">Marketing and PR</button>
+            <button class="pane-link" data-uc="nonprofit">Nonprofits</button>
+            <button class="pane-link" data-uc="publishing">Publishing</button>
+            <button class="pane-link" data-uc="realestate">Real Estate</button>
+            <button class="pane-link" data-uc="retail">Retail and Wholesale</button>
+            <button class="pane-link" data-uc="travel">Travel and Tourism</button>
+          </div>
+          <div>
+            <h4>Role</h4>
+            <button class="pane-link" data-role="marketers">Content Marketers</button>
+            <button class="pane-link" data-role="designers">Designers</button>
+            <button class="pane-link" data-role="publishers">Publishers</button>
+            <button class="pane-link" data-role="sales">Salespeople</button>
+            <button class="pane-link" data-role="social">Social Media Managers</button>
+            <button class="pane-link" data-role="teams">Teams</button>
+          </div>
+        </div>
+      </div>
+      <div class="nav-item" data-panel="content">
+        <button aria-expanded="false">More <span class="caret">▾</span></button>
+        <div class="panel" id="pnl-content">
+          <h4>Content Type</h4>
+          <div class="chips" id="ctypes">
+            <span>Flipbook</span><span>Portfolio</span><span>Digital Magazine</span><span>Digital Flipbook</span><span>PDF to Flipbook</span><span>Newspaper</span><span>Digital Book</span><span>Digital Lookbook</span>
+          </div>
+        </div>
+      </div>
+      <div class="nav-item"><a href="#pricing">Pricing</a></div>
       <div class="auth">
-        <a class="login" href="#">Log in</a>
-        <a class="btn btn-primary" href="#upload">Sign up</a>
+        <button class="login" id="loginBtn">Log in</button>
+        <button class="btn btn-primary" id="signupBtn">Sign up</button>
       </div>
-    </div>
+    </nav>
   </div>
+</header>
 
+<main id="top">
   <section class="hero">
     <div class="wrap">
       <div>
-        <h1>Convert PDFs<br>into flipbooks</h1>
+        <h1>Convert PDFs into flipbooks</h1>
         <p>Join thousands of businesses creating stunning flipbooks</p>
-        <a class="btn btn-light" href="#upload">Try now</a>
+        <button class="btn btn-light" id="tryNow">Try now</button>
+        <div class="hero-note">No account needed. Files never leave your browser.</div>
       </div>
       <div class="hero-card">
         <div class="doc">
           <div class="thumb"></div>
-          <h3>Transform <em>documents</em> into engaging experiences.</h3>
-          <div class="who"><i></i> flipdeck</div>
+          <h3>How to get the most out of <em>flipdeck</em></h3>
+          <div class="who"><i></i>flipdeck team</div>
         </div>
-        <div class="arrow">&#10095;</div>
+        <div class="arrow">→</div>
       </div>
     </div>
   </section>
 
-  <div class="upload-zone" id="upload">
+  <div class="upload-zone">
     <div class="wrap">
       <div class="upload-card">
-        <div class="dropbox" id="drop" tabindex="0" role="button" aria-label="Choose a PDF file">
+        <div class="dropbox" id="drop" tabindex="0" role="button" aria-label="Select or drop a PDF">
+          <div class="ico">
+            <svg width="20" height="20" viewBox="0 0 20 20" fill="none"><path d="M10 3v9m0-9L6.5 6.5M10 3l3.5 3.5M4 14v2.5h12V14" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </div>
           <div>
-            <div class="t">Drag and drop a file to convert it</div>
-            <div class="s">Supported files: pdf</div>
+            <div class="t">Select a file to convert it</div>
+            <div class="s">Drag and drop a file to convert it. Supported files: pdf</div>
           </div>
         </div>
-        <button class="btn btn-ghost" id="sample" type="button">Try the sample</button>
-        <button class="btn btn-upload" id="uploadBtn" type="button">Upload file</button>
+        <button class="btn btn-ghost" id="sample">Try the sample</button>
+        <button class="btn btn-upload" id="upload">Upload file</button>
+        <input type="file" id="file" accept="application/pdf" hidden>
       </div>
     </div>
   </div>
-  <input type="file" id="file" accept="application/pdf" hidden>
 
-  <section class="reader">
+  <section class="reader wrap" id="reader">
+    <h2>Your flipbook</h2>
+    <p class="sub">Flip through your PDF right here. Nothing is uploaded.</p>
+    <p id="status"></p>
+    <div class="book" id="book" aria-label="Flipbook"></div>
+    <div class="controls" id="controls">
+      <button id="prev">← Prev</button>
+      <span class="pos" id="pos"></span>
+      <button id="next">Next →</button>
+      <button id="fs">Fullscreen</button>
+      <select id="auto" aria-label="Auto-flip interval">
+        <option value="0">Auto-flip: off</option>
+        <option value="3">Every 3s</option>
+        <option value="5">Every 5s</option>
+        <option value="10">Every 10s</option>
+      </select>
+    </div>
+  </section>  <section class="section alt" id="what">
     <div class="wrap">
-      <h2>Your flipbook</h2>
-      <p class="sub">Rendered with pdf.js, entirely in your browser. Nothing is uploaded.</p>
-      <div id="status"></div>
-      <div class="book" id="book"></div>
-      <div class="controls" id="controls">
-        <button id="prev" aria-label="Previous page">&larr; Prev</button>
-        <span class="pos" id="pos">0 / 0</span>
-        <button id="next" aria-label="Next page">Next &rarr;</button>
-        <select id="delay" aria-label="Auto-flip interval">
-          <option value="0">Auto-flip: off</option>
-          <option value="4000">every 4s</option>
-          <option value="2000">every 2s</option>
-        </select>
+      <h2>What flipdeck can do</h2>
+      <p class="sub">Everything you need to turn documents into experiences, no account required.</p>
+      <div class="grid">
+        <a class="card" href="#reader"><div class="ci">▦</div><div class="t">Flipbooks</div><div class="d">Turn any PDF into a page-turning experience.</div></a>
+        <a class="card" href="#reader"><div class="ci">⛶</div><div class="t">Fullscreen</div><div class="d">A distraction-free reading experience.</div></a>
+        <a class="card" href="#reader"><div class="ci">⟳</div><div class="t">Auto-flip</div><div class="d">Set a pace and let readers flow through your work.</div></a>
+        <a class="card" href="#reader"><div class="ci">⤢</div><div class="t">Share a link</div><div class="d">Your book is one file: send it anywhere.</div></a>
       </div>
     </div>
   </section>
 
-  <footer>
+  <section class="section" id="integrations-sec">
     <div class="wrap">
-      <span>&copy; 2026 flipdeck. Independent study project, not affiliated with Issuu.</span>
-      <span>PDF rendering by <a href="https://mozilla.github.io/pdf.js/" rel="noopener">pdf.js</a>. Source on <a href="https://github.com/coreyhiggins/flipdeck" rel="noopener">GitHub</a>.</span>
+      <h2>Integrations</h2>
+      <p class="sub">Bring content from the tools you already use.</p>
+      <div class="grid">
+        <a class="card" href="#reader"><div class="ci">◎</div><div class="t">Canva</div><div class="d">Export your presentation and drop the PDF here.</div></a>
+        <a class="card" href="#reader"><div class="ci">◎</div><div class="t">Adobe Express</div><div class="d">From creation to flipbook in two steps.</div></a>
+        <a class="card" href="#reader"><div class="ci">◎</div><div class="t">Adobe InDesign</div><div class="d">Design pixel-perfect content, export as PDF, convert.</div></a>
+      </div>
     </div>
-  </footer>
+  </section>
 
-<script type="module">
-import * as PDFJS from 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/4.10.38/pdf.min.mjs';
-PDFJS.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/4.10.38/pdf.worker.min.mjs';
+  <section class="section alt" id="usecases-sec">
+    <div class="wrap">
+      <h2>Use cases</h2>
+      <p class="sub">Built for anyone with something worth flipping through.</p>
+      <div class="cols3">
+        <div class="col-card">
+          <h3>Industry</h3>
+          <div class="chips"><span>Art, Architecture, and Design</span><span>Education</span><span>Internal Communications</span><span>Marketing and PR</span><span>Nonprofits</span><span>Publishing</span><span>Real Estate</span><span>Retail and Wholesale</span><span>Travel and Tourism</span></div>
+        </div>
+        <div class="col-card">
+          <h3>Role</h3>
+          <div class="chips"><span>Content Marketers</span><span>Designers</span><span>Publishers</span><span>Salespeople</span><span>Social Media Managers</span><span>Teams</span></div>
+        </div>
+        <div class="col-card">
+          <h3>Content Type</h3>
+          <div class="chips"><span>Flipbook</span><span>Portfolio</span><span>Digital Magazine</span><span>PDF to Flipbook</span><span>Newspaper</span><span>Digital Book</span><span>Digital Lookbook</span></div>
+        </div>
+      </div>
+    </div>
+  </section>
 
-const drop = document.getElementById('drop');
-const fileInput = document.getElementById('file');
-const statusEl = document.getElementById('status');
-const book = document.getElementById('book');
-const controls = document.getElementById('controls');
-const posEl = document.getElementById('pos');
-const prevBtn = document.getElementById('prev');
-const nextBtn = document.getElementById('next');
-const delaySel = document.getElementById('delay');
-const sampleBtn = document.getElementById('sample');
-const uploadBtn = document.getElementById('uploadBtn');
+  <section class="section" id="pricing">
+    <div class="wrap">
+      <h2>Pricing</h2>
+      <p class="sub">This converter is free and unlimited. No account, no uploads, no watermark.</p>
+      <div class="grid">
+        <div class="card"><div class="ci">✓</div><div class="t">Free forever</div><div class="d">Convert as many PDFs as you like, in your browser.</div></div>
+        <div class="card"><div class="ci">✓</div><div class="t">No account</div><div class="d">Sign up buttons exist for the platform; the converter never needs one.</div></div>
+        <div class="card"><div class="ci">✓</div><div class="t">Your files stay yours</div><div class="d">Rendering happens locally. Nothing is sent to a server.</div></div>
+      </div>
+    </div>
+  </section>
+</main>
 
-let pages = [];
+<footer>
+  <div class="wrap">
+    <div class="foot-grid">
+      <div class="foot-about">
+        <a class="brand" href="#top" style="margin-bottom:10px"><span class="brand-mark"></span>flipdeck</a>
+        <p>An independent study project. Not affiliated with or endorsed by Issuu or any other company. All trademarks belong to their owners.</p>
+      </div>
+      <div>
+        <h5>Product</h5>
+        <button class="fl" data-feature-jump="flipbooks">Flipbooks</button>
+        <button class="fl" data-feature-jump="fullscreen">Fullscreen</button>
+        <button class="fl" data-feature-jump="auto">Auto-flip</button>
+        <a href="#pricing">Pricing</a>
+      </div>
+      <div>
+        <h5>Resources</h5>
+        <a href="https://mozilla.github.io/pdf.js/" rel="noopener" target="_blank">pdf.js docs</a>
+        <a href="https://github.com/coreyhiggins/flipdeck" rel="noopener">Source code</a>
+        <a href="https://github.com/coreyhiggins/flipdeck/issues" rel="noopener">Report an issue</a>
+      </div>
+      <div>
+        <h5>Company</h5>
+        <button class="fl" data-dlg="about">About</button>
+        <button class="fl" data-dlg="help">Help Center</button>
+      </div>
+    </div>
+    <div class="legal">
+      <button class="fl" data-dlg="terms">Terms</button>
+      <button class="fl" data-dlg="privacy">Privacy</button>
+      <button class="fl" data-dlg="cookies">Cookie Settings</button>
+      <button class="fl" data-dlg="dmca">DMCA</button>
+      <button class="fl" data-dlg="accessibility">Accessibility</button>
+      <span class="copy">© 2026 flipdeck, an independent study project. Made with pdf.js (Mozilla).</span>
+    </div>
+  </div>
+</footer>
+
+<dialog id="dlg">
+  <div class="dlg-head"><h3 id="dlgTitle"></h3><button class="dlg-x" id="dlgX" aria-label="Close">×</button></div>
+  <div class="dlg-body" id="dlgBody"></div>
+  <div class="dlg-foot"><button class="btn btn-primary" id="dlgOk">Got it</button></div>
+</dialog><script type="module">
+import * as pdfjs from 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/4.10.38/pdf.min.mjs';
+pdfjs.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/4.10.38/pdf.worker.min.mjs';
+
+const $ = (id) => document.getElementById(id);
+const book = $('book'), controls = $('controls'), statusEl = $('status');
+const prevB = $('prev'), nextB = $('next'), posEl = $('pos'), fsB = $('fs'), autoSel = $('auto');
+const drop = $('drop'), fileIn = $('file');
+
+let pages = [];        // {front: canvas, back: canvas} per sheet
 let sheetCount = 0;
-let flipped = 0;
-let autoTimer = null;
+let flipped = 0;       // sheets fully turned
+let autoTimer = 0;
 
-function setStatus(msg, isErr = false) {
-  statusEl.textContent = msg || '';
-  statusEl.className = isErr ? 'err' : '';
-}
+function setStatus(msg, err) { statusEl.textContent = msg || ''; statusEl.classList.toggle('err', !!err); }
 
-async function loadPdf(data, name) {
-  setStatus('Rendering ' + name + '…');
-  let doc;
-  try {
-    doc = await PDFJS.getDocument({ data }).promise;
-  } catch (e) {
-    setStatus('Could not open that file: ' + (e.message || e), true);
-    return;
-  }
-  const n = doc.numPages;
-  pages = [];
-  const pageCanvases = [];
-  for (let i = 1; i <= n; i++) {
-    const page = await doc.getPage(i);
-    const viewport = page.getViewport({ scale: 2 });
-    const canvas = document.createElement('canvas');
-    canvas.width = viewport.width;
-    canvas.height = viewport.height;
-    await page.render({ canvasContext: canvas.getContext('2d'), viewport }).promise;
-    pageCanvases.push(canvas);
-    setStatus(`Rendering ${name}… (${i}/${n})`);
-  }
-  const blank = document.createElement('canvas');
-  blank.width = pageCanvases[0].width; blank.height = pageCanvases[0].height;
-  const bc = blank.getContext('2d');
-  bc.fillStyle = '#ffffff'; bc.fillRect(0, 0, blank.width, blank.height);
-  if (pageCanvases.length % 2 === 1) pageCanvases.push(blank);
-  for (let i = 0; i < pageCanvases.length; i += 2) pages.push({ front: pageCanvases[i], back: pageCanvases[i + 1] });
-  sheetCount = pages.length;
-  flipped = 0;
-  buildBook();
-  const fw = pages[0].front.width, fh = pages[0].front.height;
-  book.style.aspectRatio = `${fw * 2} / ${fh}`;
-  setStatus(`${n} page${n === 1 ? '' : 's'} loaded. Use the arrows, or drag the page edge.`);
-}
-
-function buildBook() {
-  book.innerHTML = '';
-  for (let i = sheetCount - 1; i >= 0; i--) {
-    const sheet = document.createElement('div');
-    sheet.className = 'page';
-    sheet.style.zIndex = String(sheetCount - i);
-    const front = document.createElement('canvas');
-    front.width = pages[i].front.width; front.height = pages[i].front.height;
-    front.getContext('2d').drawImage(pages[i].front, 0, 0);
-    const back = document.createElement('canvas');
-    back.width = pages[i].back.width; back.height = pages[i].back.height;
-    back.className = 'back';
-    back.getContext('2d').drawImage(pages[i].back, 0, 0);
-    sheet.appendChild(front);
-    sheet.appendChild(back);
-    enableDrag(sheet, i);
-    book.appendChild(sheet);
-  }
-  book.classList.add('ready');
-  controls.classList.add('ready');
-  updatePos();
-}
-
-function updatePos() {
-  posEl.textContent = (flipped + 1) + ' / ' + sheetCount;
-  prevBtn.disabled = flipped === 0;
-  nextBtn.disabled = flipped === sheetCount;
-}
-
-function flipNext() {
-  if (flipped >= sheetCount) return;
-  book.children[sheetCount - 1 - flipped].classList.add('flipped');
-  flipped++;
-  updatePos();
-}
-function flipPrev() {
-  if (flipped <= 0) return;
-  flipped--;
-  book.children[sheetCount - 1 - flipped].classList.remove('flipped');
-  updatePos();
-}
-
-function enableDrag(sheet, idx) {
-  let dragging = false;
-  sheet.addEventListener('pointerdown', (e) => { dragging = true; sheet.setPointerCapture(e.pointerId); });
-  sheet.addEventListener('pointerup', (e) => {
-    if (!dragging) return;
-    dragging = false;
-    const rect = book.getBoundingClientRect();
-    const rel = (e.clientX - rect.left) / rect.width;
-    if (idx === flipped && rel < 0.5) flipNext();
-    else if (idx === flipped - 1 && rel >= 0.5) flipPrev();
-  });
-  sheet.addEventListener('pointercancel', () => { dragging = false; });
-}
-
-prevBtn.addEventListener('click', flipPrev);
-nextBtn.addEventListener('click', flipNext);
-document.addEventListener('keydown', (e) => {
-  if (e.key === 'ArrowRight') flipNext();
-  if (e.key === 'ArrowLeft') flipPrev();
-});
-delaySel.addEventListener('change', () => {
-  clearInterval(autoTimer);
-  const ms = Number(delaySel.value);
-  if (ms > 0) autoTimer = setInterval(flipNext, ms);
-});
-
-async function handleFile(file) {
-  if (!file) return;
-  if (file.type !== 'application/pdf' && !file.name.toLowerCase().endsWith('.pdf')) {
-    setStatus('That does not look like a PDF.', true);
-    return;
-  }
-  const buf = await file.arrayBuffer();
-  await loadPdf(new Uint8Array(buf), file.name);
-}
-
-drop.addEventListener('click', () => fileInput.click());
-drop.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') fileInput.click(); });
-uploadBtn.addEventListener('click', () => fileInput.click());
-fileInput.addEventListener('change', () => handleFile(fileInput.files[0]));
-for (const ev of ['dragenter', 'dragover']) drop.addEventListener(ev, (e) => { e.preventDefault(); drop.classList.add('over'); });
-for (const ev of ['dragleave', 'drop']) drop.addEventListener(ev, (e) => { e.preventDefault(); drop.classList.remove('over'); });
-drop.addEventListener('drop', (e) => handleFile(e.dataTransfer.files[0]));
-
-// The sample deck is inlined as base64 so the page is a single self-contained
-// file and the demo never depends on a separate binary fetch (some networks
-// and privacy proxies return an empty body for it).
+/* ---------- sample (inlined base64) ---------- */
 const SAMPLE_B64 =
   'JVBERi0xLjQKJeLjz9MKMSAwIG9iago8PCAvVHlwZSAvQ2F0YWxvZyAvUGFnZXMgMiAwIFIgPj4KZW5kb2JqCjIgMCBvYmoKPDwgL1R5cGUgL1BhZ2VzIC9LaWRzIFs0IDAgUiA2IDAgUiA4IDAgUiAxMCAwIFIgMTIgMCBSIDE0IDAgUl0gL0NvdW50IDYgPj4KZW5kb2JqCjMgMCBvYmoKPDwgL1R5cGUgL0ZvbnQgL1N1YnR5cGUgL1R5cGUxIC9CYXNlRm9udCAvSGVsdmV0aWNhID4+CmVuZG9iago0IDAgb2JqCjw8IC9UeXBlIC9QYWdlIC9QYXJlbnQgMiAwIFIgL01lZGlhQm94IFswIDAgNjEyIDc5Ml0gL1Jlc291cmNlcyA8PCAvRm9udCA8PCAvRjEgMyAwIFIgPj4gPj4gL0NvbnRlbnRzIDUgMCBSID4+CmVuZG9iago1IDAgb2JqCjw8IC9MZW5ndGggNDE1ID4+CnN0cmVhbQpxCjAuMDQzIDAuMDYzIDAuMTI1IHJnCjAgMCA2MTIgNzkyIHJlIGYKMC4xMTAgMC4zMTAgMC44NTAgcmcKNDAgNTMyIDUzMiAyMDAgcmUgZgoxIDEgMSByZwpCVCAvRjEgNjQgVGYgMSAwIDAgMSA3MCA1OTIgVG0gKFBhZ2UgMSkgVGogRVQKQlQgL0YxIDIwIFRmIDEgMCAwIDEgNzAgNTUyIFRtIChmbGlwZGVjayBzYW1wbGUgZG9jdW1lbnQpIFRqIEVUCjkwIDMwMCA0NCA0NCByZSBmCjE4MCAzNjAgNDQgNDQgcmUgZgoyNzAgMzAwIDQ0IDQ0IHJlIGYKMzYwIDM2MCA0NCA0NCByZSBmCjQ1MCAzMDAgNDQgNDQgcmUgZgowLjU4IDAuNjQgMC43MiByZwpCVCAvRjEgMTQgVGYgMSAwIDAgMSA3MCAxMjAgVG0gKFR1cm4gYW55IFBERiBpbnRvIGEgZmxpcGJvb2suIEV2ZXJ5dGhpbmcgcnVucyBpbiB5b3VyIGJyb3dzZXIuKSBUaiBFVApRCmVuZHN0cmVhbQplbmRvYmoKNiAwIG9iago8PCAvVHlwZSAvUGFnZSAvUGFyZW50IDIgMCBSIC9NZWRpYUJveCBbMCAwIDYxMiA3OTJdIC9SZXNvdXJjZXMgPDwgL0ZvbnQgPDwgL0YxIDMgMCBSID4+ID4+IC9Db250ZW50cyA3IDAgUiA+PgplbmRvYmoKNyAwIG9iago8PCAvTGVuZ3RoIDQxNSA+PgpzdHJlYW0KcQowLjA0MyAwLjA2MyAwLjEyNSByZwowIDAgNjEyIDc5MiByZSBmCjAuMDUwIDAuNDUwIDAuNTYwIHJnCjQwIDUzMiA1MzIgMjAwIHJlIGYKMSAxIDEgcmcKQlQgL0YxIDY0IFRmIDEgMCAwIDEgNzAgNTkyIFRtIChQYWdlIDIpIFRqIEVUCkJUIC9GMSAyMCBUZiAxIDAgMCAxIDcwIDU1MiBUbSAoZmxpcGRlY2sgc2FtcGxlIGRvY3VtZW50KSBUaiBFVAo5MCAzMDAgNDQgNDQgcmUgZgoxODAgMzYwIDQ0IDQ0IHJlIGYKMjcwIDMwMCA0NCA0NCByZSBmCjM2MCAzNjAgNDQgNDQgcmUgZgo0NTAgMzAwIDQ0IDQ0IHJlIGYKMC41OCAwLjY0IDAuNzIgcmcKQlQgL0YxIDE0IFRmIDEgMCAwIDEgNzAgMTIwIFRtIChUdXJuIGFueSBQREYgaW50byBhIGZsaXBib29rLiBFdmVyeXRoaW5nIHJ1bnMgaW4geW91ciBicm93c2VyLikgVGogRVQKUQplbmRzdHJlYW0KZW5kb2JqCjggMCBvYmoKPDwgL1R5cGUgL1BhZ2UgL1BhcmVudCAyIDAgUiAvTWVkaWFCb3ggWzAgMCA2MTIgNzkyXSAvUmVzb3VyY2VzIDw8IC9Gb250IDw8IC9GMSAzIDAgUiA+PiA+PiAvQ29udGVudHMgOSAwIFIgPj4KZW5kb2JqCjkgMCBvYmoKPDwgL0xlbmd0aCA0MTUgPj4Kc3RyZWFtCnEKMC4wNDMgMC4wNjMgMC4xMjUgcmcKMCAwIDYxMiA3OTIgcmUgZgowLjAyMCAwLjQ3MCAwLjM0MCByZwo0MCA1MzIgNTMyIDIwMCByZSBmCjEgMSAxIHJnCkJUIC9GMSA2NCBUZiAxIDAgMCAxIDcwIDU5MiBUbSAoUGFnZSAzKSBUaiBFVApCVCAvRjEgMjAgVGYgMSAwIDAgMSA3MCA1NTIgVG0gKGZsaXBkZWNrIHNhbXBsZSBkb2N1bWVudCkgVGogRVQKOTAgMzAwIDQ0IDQ0IHJlIGYKMTgwIDM2MCA0NCA0NCByZSBmCjI3MCAzMDAgNDQgNDQgcmUgZgozNjAgMzYwIDQ0IDQ0IHJlIGYKNDUwIDMwMCA0NCA0NCByZSBmCjAuNTggMC42NCAwLjcyIHJnCkJUIC9GMSAxNCBUZiAxIDAgMCAxIDcwIDEyMCBUbSAoVHVybiBhbnkgUERGIGludG8gYSBmbGlwYm9vay4gRXZlcnl0aGluZyBydW5zIGluIHlvdXIgYnJvd3Nlci4pIFRqIEVUClEKZW5kc3RyZWFtCmVuZG9iagoxMCAwIG9iago8PCAvVHlwZSAvUGFnZSAvUGFyZW50IDIgMCBSIC9NZWRpYUJveCBbMCAwIDYxMiA3OTJdIC9SZXNvdXJjZXMgPDwgL0ZvbnQgPDwgL0YxIDMgMCBSID4+ID4+IC9Db250ZW50cyAxMSAwIFIgPj4KZW5kb2JqCjExIDAgb2JqCjw8IC9MZW5ndGggNDE1ID4+CnN0cmVhbQpxCjAuMDQzIDAuMDYzIDAuMTI1IHJnCjAgMCA2MTIgNzkyIHJlIGYKMC43MTAgMC4zMzAgMC4wNDAgcmcKNDAgNTMyIDUzMiAyMDAgcmUgZgoxIDEgMSByZwpCVCAvRjEgNjQgVGYgMSAwIDAgMSA3MCA1OTIgVG0gKFBhZ2UgNCkgVGogRVQKQlQgL0YxIDIwIFRmIDEgMCAwIDEgNzAgNTUyIFRtIChmbGlwZGVjayBzYW1wbGUgZG9jdW1lbnQpIFRqIEVUCjkwIDMwMCA0NCA0NCByZSBmCjE4MCAzNjAgNDQgNDQgcmUgZgoyNzAgMzAwIDQ0IDQ0IHJlIGYKMzYwIDM2MCA0NCA0NCByZSBmCjQ1MCAzMDAgNDQgNDQgcmUgZgowLjU4IDAuNjQgMC43MiByZwpCVCAvRjEgMTQgVGYgMSAwIDAgMSA3MCAxMjAgVG0gKFR1cm4gYW55IFBERiBpbnRvIGEgZmxpcGJvb2suIEV2ZXJ5dGhpbmcgcnVucyBpbiB5b3VyIGJyb3dzZXIuKSBUaiBFVApRCmVuZHN0cmVhbQplbmRvYmoKMTIgMCBvYmoKPDwgL1R5cGUgL1BhZ2UgL1BhcmVudCAyIDAgUiAvTWVkaWFCb3ggWzAgMCA2MTIgNzkyXSAvUmVzb3VyY2VzIDw8IC9Gb250IDw8IC9GMSAzIDAgUiA+PiA+PiAvQ29udGVudHMgMTMgMCBSID4+CmVuZG9iagoxMyAwIG9iago8PCAvTGVuZ3RoIDQxNSA+PgpzdHJlYW0KcQowLjA0MyAwLjA2MyAwLjEyNSByZwowIDAgNjEyIDc5MiByZSBmCjAuNzMwIDAuMTEwIDAuMTEwIHJnCjQwIDUzMiA1MzIgMjAwIHJlIGYKMSAxIDEgcmcKQlQgL0YxIDY0IFRmIDEgMCAwIDEgNzAgNTkyIFRtIChQYWdlIDUpIFRqIEVUCkJUIC9GMSAyMCBUZiAxIDAgMCAxIDcwIDU1MiBUbSAoZmxpcGRlY2sgc2FtcGxlIGRvY3VtZW50KSBUaiBFVAo5MCAzMDAgNDQgNDQgcmUgZgoxODAgMzYwIDQ0IDQ0IHJlIGYKMjcwIDMwMCA0NCA0NCByZSBmCjM2MCAzNjAgNDQgNDQgcmUgZgo0NTAgMzAwIDQ0IDQ0IHJlIGYKMC41OCAwLjY0IDAuNzIgcmcKQlQgL0YxIDE0IFRmIDEgMCAwIDEgNzAgMTIwIFRtIChUdXJuIGFueSBQREYgaW50byBhIGZsaXBib29rLiBFdmVyeXRoaW5nIHJ1bnMgaW4geW91ciBicm93c2VyLikgVGogRVQKUQplbmRzdHJlYW0KZW5kb2JqCjE0IDAgb2JqCjw8IC9UeXBlIC9QYWdlIC9QYXJlbnQgMiAwIFIgL01lZGlhQm94IFswIDAgNjEyIDc5Ml0gL1Jlc291cmNlcyA8PCAvRm9udCA8PCAvRjEgMyAwIFIgPj4gPj4gL0NvbnRlbnRzIDE1IDAgUiA+PgplbmRvYmoKMTUgMCBvYmoKPDwgL0xlbmd0aCA0MTUgPj4Kc3RyZWFtCnEKMC4wNDMgMC4wNjMgMC4xMjUgcmcKMCAwIDYxMiA3OTIgcmUgZgowLjQzMCAwLjE2MCAwLjg1MCByZwo0MCA1MzIgNTMyIDIwMCByZSBmCjEgMSAxIHJnCkJUIC9GMSA2NCBUZiAxIDAgMCAxIDcwIDU5MiBUbSAoUGFnZSA2KSBUaiBFVApCVCAvRjEgMjAgVGYgMSAwIDAgMSA3MCA1NTIgVG0gKGZsaXBkZWNrIHNhbXBsZSBkb2N1bWVudCkgVGogRVQKOTAgMzAwIDQ0IDQ0IHJlIGYKMTgwIDM2MCA0NCA0NCByZSBmCjI3MCAzMDAgNDQgNDQgcmUgZgozNjAgMzYwIDQ0IDQ0IHJlIGYKNDUwIDMwMCA0NCA0NCByZSBmCjAuNTggMC42NCAwLjcyIHJnCkJUIC9GMSAxNCBUZiAxIDAgMCAxIDcwIDEyMCBUbSAoVHVybiBhbnkgUERGIGludG8gYSBmbGlwYm9vay4gRXZlcnl0aGluZyBydW5zIGluIHlvdXIgYnJvd3Nlci4pIFRqIEVUClEKZW5kc3RyZWFtCmVuZG9iagoxNiAwIG9iago8PCAvVGl0bGUgKGZsaXBkZWNrIHNhbXBsZSkgL1Byb2R1Y2VyIChmbGlwZGVjaykgPj4KZW5kb2JqCnhyZWYKMCAxNwowMDAwMDAwMDAwIDY1NTM1IGYgCjAwMDAwMDAwMTUgMDAwMDAgbiAKMDAwMDAwMDA2NCAwMDAwMCBuIAowMDAwMDAwMTU0IDAwMDAwIG4gCjAwMDAwMDAyMjQgMDAwMDAgbiAKMDAwMDAwMDM1MCAwMDAwMCBuIAowMDAwMDAwODE2IDAwMDAwIG4gCjAwMDAwMDA5NDIgMDAwMDAgbiAKMDAwMDAwMTQwOCAwMDAwMCBuIAowMDAwMDAxNTM0IDAwMDAwIG4gCjAwMDAwMDIwMDAgMDAwMDAgbiAKMDAwMDAwMjEyOCAwMDAwMCBuIAowMDAwMDAyNTk1IDAwMDAwIG4gCjAwMDAwMDI3MjMgMDAwMDAgbiAKMDAwMDAwMzE5MCAwMDAwMCBuIAowMDAwMDAzMzE4IDAwMDAwIG4gCjAwMDAwMDM3ODUgMDAwMDAgbiAKdHJhaWxlcgo8PCAvU2l6ZSAxNyAvUm9vdCAxIDAgUiAvSW5mbyAxNiAwIFIgPj4Kc3RhcnR4cmVmCjM4NTMKJSVFT0YK';
-sampleBtn.addEventListener('click', async () => {
-  try {
-    const bin = atob(SAMPLE_B64);
-    const bytes = new Uint8Array(bin.length);
-    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
-    await loadPdf(bytes, 'sample.pdf');
-    book.scrollIntoView({ behavior: 'smooth', block: 'center' });
-  } catch (e) {
-    setStatus('Sample file is corrupted.', true);
+
+function b64ToU8(b64) {
+  const bin = atob(b64);
+  const u8 = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+  return u8;
+}
+
+async function loadPdf(bytes, label) {
+  setStatus('Loading ' + label + '…');
+  let doc;
+  try { doc = await pdfjs.getDocument({ data: bytes }).promise; }
+  catch (e) { setStatus('Could not read that file: ' + (e.message || e), true); return; }
+  const n = doc.numPages;
+  if (!n) { setStatus('That PDF has no pages.', true); return; }
+  setStatus('Rendering ' + n + ' page' + (n === 1 ? '' : 's') + '…');
+  book.innerHTML = '';
+  pages = [];
+  const maxSide = 1600;
+  // Render each PDF page once, at its own aspect. Portrait books show one
+  // page at a time (one sheet = one page); landscape shows two-up spreads
+  // (one sheet = two pages: front and back faces).
+  const firstPage = await doc.getPage(1);
+  const fv = firstPage.getViewport({ scale: 1 });
+  const portrait = fv.height > fv.width;
+  const rendered = [];
+  for (let p = 1; p <= n; p++) {
+    const page = p === 1 ? firstPage : await doc.getPage(p);
+    const vp1 = page.getViewport({ scale: 1 });
+    const scale = Math.min(maxSide / Math.max(vp1.width, vp1.height), 2);
+    const vp = page.getViewport({ scale });
+    const c = document.createElement('canvas');
+    c.width = Math.round(vp.width); c.height = Math.round(vp.height);
+    await page.render({ canvasContext: c.getContext('2d'), viewport: vp }).promise;
+    rendered.push(c);
   }
+  if (portrait) {
+    pages = rendered.map((c) => ({ front: c, back: null }));
+    sheetCount = pages.length;
+  } else {
+    pages = [];
+    for (let i = 0; i < n; i += 2) {
+      pages.push({ front: rendered[i], back: i + 1 < n ? rendered[i + 1] : null });
+    }
+    sheetCount = pages.length;
+  }
+  flipped = 0;
+  buildBook();
+  controls.classList.add('ready');
+  book.classList.add('ready');
+  book.scrollIntoView({ block: 'center', behavior: 'smooth' });
+  updateControls();
+  setStatus(n + ' page' + (n === 1 ? '' : 's') + ' loaded. Use the arrows, or drag the page edge.');
+}
+
+/* ---------- book DOM + flips ---------- */
+function buildBook() {
+  book.innerHTML = '';
+  // Sheets stack top-first; sheet i shows front = page i+1.
+  const aspect = pages[0].front.width / pages[0].front.height;
+  for (let i = sheetCount - 1; i >= 0; i--) {
+    const el = document.createElement('div');
+    el.className = 'page';
+    el.dataset.sheet = i;
+    const f = document.createElement('canvas'); f.className = 'front';
+    const b = document.createElement('canvas'); b.className = 'back';
+    f.width = pages[i].front.width; f.height = pages[i].front.height;
+    f.getContext('2d').drawImage(pages[i].front, 0, 0);
+    el.appendChild(f);
+    if (pages[i].back) {
+      b.width = pages[i].back.width; b.height = pages[i].back.height;
+      b.getContext('2d').drawImage(pages[i].back, 0, 0);
+      b.className = 'back';
+      el.appendChild(b);
+    }
+    book.appendChild(el);
+  }
+  // Single-page mode (portrait PDFs, or narrow screens): one page at a time.
+  const single = aspect < 0.95 || book.clientWidth < 640;
+  book.classList.toggle('single', single);
+  book.style.aspectRatio = single ? aspect + '' : pages[0].front.width * 2 + ' / ' + pages[0].front.height;
+  updateControls();
+}
+
+function updateControls() {
+  posEl.textContent = sheetCount ? Math.min(flipped + 1, sheetCount) + ' / ' + sheetCount : '';
+  prevB.disabled = flipped === 0;
+  nextB.disabled = !sheetCount || flipped >= sheetCount;
+}
+
+function next() {
+  if (!sheetCount || flipped >= sheetCount) return;
+  const el = book.querySelector('.page[data-sheet="' + flipped + '"]');
+  if (el) el.classList.add('flipped');
+  flipped++;
+  updateControls();
+}
+function prev() {
+  if (flipped === 0) return;
+  flipped--;
+  const el = book.querySelector('.page[data-sheet="' + flipped + '"]');
+  if (el) el.classList.remove('flipped');
+  updateControls();
+}
+
+nextB.onclick = next;
+prevB.onclick = prev;
+document.addEventListener('keydown', (e) => {
+  if (e.target.matches('input, select, textarea')) return;
+  if (e.key === 'ArrowRight') next();
+  if (e.key === 'ArrowLeft') prev();
 });
+
+/* drag the page edge */
+let dragX = null;
+book.addEventListener('pointerdown', (e) => { dragX = e.clientX; });
+book.addEventListener('pointerup', (e) => {
+  if (dragX === null) return;
+  const dx = e.clientX - dragX; dragX = null;
+  if (dx < -40) next(); else if (dx > 40) prev();
+});
+
+/* fullscreen + auto-flip */
+fsB.onclick = () => {
+  if (document.fullscreenElement) document.exitFullscreen();
+  else book.requestFullscreen?.();
+};
+autoSel.onchange = () => {
+  clearInterval(autoTimer);
+  const s = +autoSel.value;
+  if (s > 0) autoTimer = setInterval(() => { if (flipped >= sheetCount) flipped = -1, book.querySelectorAll('.page.flipped').forEach(p => p.classList.remove('flipped')), flipped = 0, updateControls(); next(); }, s * 1000);
+};
+
+/* ---------- file input / drag & drop ---------- */
+function openPicker() { fileIn.click(); }
+$('upload').onclick = openPicker;
+drop.onclick = openPicker;
+drop.onkeydown = (e) => { if (e.key === 'Enter' || e.key === ' ') openPicker(); };
+fileIn.onchange = () => { if (fileIn.files[0]) handleFile(fileIn.files[0]); };
+
+async function handleFile(f) {
+  if (f.type && f.type !== 'application/pdf' && !/\.pdf$/i.test(f.name)) {
+    setStatus('That file is not a PDF.', true); return;
+  }
+  await loadPdf(new Uint8Array(await f.arrayBuffer()), f.name);
+}
+
+;['dragenter', 'dragover'].forEach(ev => drop.addEventListener(ev, (e) => { e.preventDefault(); drop.classList.add('over'); }));
+;['dragleave', 'drop'].forEach(ev => drop.addEventListener(ev, (e) => { e.preventDefault(); drop.classList.remove('over'); }));
+drop.addEventListener('drop', (e) => { const f = e.dataTransfer.files[0]; if (f) handleFile(f); });
+document.addEventListener('dragover', (e) => e.preventDefault());
+document.addEventListener('drop', (e) => e.preventDefault());
+
+$('sample').onclick = () => {
+  if (SAMPLE_B64.startsWith('__')) { setStatus('Sample is not available in this copy.', true); return; }
+  loadPdf(b64ToU8(SAMPLE_B64), 'the sample deck');
+};
+$('tryNow').onclick = () => { $('reader').scrollIntoView({ behavior: 'smooth' }); openPicker(); };
+</script><script>
+/* nav menus, dialogs, mobile menu */
+const topbar = document.getElementById('topbar');
+const menuBtn = document.getElementById('menuBtn');
+menuBtn.onclick = () => {
+  const open = topbar.classList.toggle('menu-open');
+  menuBtn.setAttribute('aria-expanded', open);
+};
+
+document.querySelectorAll('.nav-item').forEach((item) => {
+  const btn = item.querySelector(':scope > button');
+  if (!btn) return;
+  btn.onclick = (e) => {
+    e.stopPropagation();
+    const wasOpen = item.classList.contains('open');
+    document.querySelectorAll('.nav-item.open').forEach(o => { o.classList.remove('open'); o.querySelector(':scope > button')?.setAttribute('aria-expanded', 'false'); });
+    if (!wasOpen) { item.classList.add('open'); btn.setAttribute('aria-expanded', 'true'); }
+  };
+});
+document.addEventListener('click', (e) => {
+  if (!e.target.closest('.nav-item')) document.querySelectorAll('.nav-item.open').forEach(o => { o.classList.remove('open'); o.querySelector(':scope > button')?.setAttribute('aria-expanded', 'false'); });
+});
+
+const dlg = document.getElementById('dlg');
+const DLGS = {
+  about: ['About flipdeck', 'flipdeck is a free, in-browser PDF-to-flipbook converter built as an independent study project. It is <strong>not affiliated with, endorsed by, or connected to Issuu</strong> or any other company. All trademarks belong to their owners. Source: <a href="https://github.com/coreyhiggins/flipdeck" rel="noopener">github.com/coreyhiggins/flipdeck</a>.'],
+  help: ['Help Center', '<strong>How to use:</strong> click "Try the sample" or drop your own PDF onto the panel. The book appears below: flip with the arrows, your keyboard (← →), or by dragging the page edge. "Fullscreen" makes it immersive; the auto-flip selector sets a reading pace. Files are rendered locally and never uploaded.'],
+  terms: ['Terms of Service', 'This is a free study project provided "as is", without warranty. It makes no guarantees of availability or fitness for any purpose. Do not upload files you do not have the right to distribute. The site is not affiliated with Issuu or any other company.'],
+  privacy: ['Privacy', 'Your files never leave your device. This page has no backend, no accounts and no analytics. The only external requests are for the pdf.js library and the Inter font from public CDNs; those providers may see standard request metadata (IP, user agent) as any web server would.'],
+  cookies: ['Cookie Settings', 'This page sets <strong>no cookies</strong> and stores nothing. There is nothing to accept or decline.'],
+  dmca: ['DMCA', 'If you believe content reachable through this project infringes your copyright, note that files are never hosted or transmitted here: conversion happens entirely in your browser. For anything else, open an issue at <a href="https://github.com/coreyhiggins/flipdeck/issues" rel="noopener">github.com/coreyhiggins/flipdeck/issues</a>.'],
+  accessibility: ['Accessibility', 'The reader supports keyboard navigation (← →), visible focus states, and ARIA labels on controls. If something blocks you, please <a href="https://github.com/coreyhiggins/flipdeck/issues" rel="noopener">report it</a>.'],
+};
+function openDlg(key) {
+  const [t, b] = DLGS[key] || ['Notice', ''];
+  document.getElementById('dlgTitle').textContent = t;
+  document.getElementById('dlgBody').innerHTML = b;
+  dlg.showModal();
+}
+document.querySelectorAll('[data-dlg]').forEach(el => el.onclick = () => openDlg(el.dataset.dlg));
+document.getElementById('dlgX').onclick = () => dlg.close();
+document.getElementById('dlgOk').onclick = () => dlg.close();
+document.getElementById('loginBtn').onclick = () => openDlg('help');
+document.getElementById('signupBtn').onclick = () => openDlg('help');
+
+/* feature / integration / use-case links open help or scroll to reader */
+const readerJump = () => document.getElementById('reader').scrollIntoView({ behavior: 'smooth' });
+document.querySelectorAll('.pane-link[data-feature], .pane-link[data-int], .pane-link[data-uc], .pane-link[data-role], [data-feature-jump]').forEach(el => {
+  el.onclick = () => {
+    document.querySelectorAll('.nav-item.open').forEach(o => o.classList.remove('open'));
+    topbar.classList.remove('menu-open');
+    readerJump();
+  };
+});
+
+/* search: filter is decorative, Enter jumps to reader */
+document.getElementById('q').addEventListener('keydown', (e) => { if (e.key === 'Enter') readerJump(); });
 </script>
 </body>
 </html>
